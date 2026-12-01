@@ -16,11 +16,16 @@
     "format:check": "prettier --check .",
     "change": "beachball change",
     "checkchange": "beachball check",
+    "postinstall": "git config core.hooksPath .githooks",
     "ci": "lage build test lint bundle"
+  },
+  "nano-staged": {
+    "*": "prettier --write --ignore-unknown"
   },
   "devDependencies": {
     "beachball": "^2.60.1",
     "lage": "^2.14.15",
+    "nano-staged": "^0.9.0",
     "prettier": "^3.5.3",
     "typescript": "^5.8.2"
   },

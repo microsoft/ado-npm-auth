@@ -33,10 +33,51 @@ test("adoPat args", () => {
   expect(commandArgs).toEqual([
     "ado",
     "pat",
-    `--prompt-hint "test"`,
-    `--organization "test"`,
-    `--display-name "test"`,
-    `--scope test`,
-    `--output json`,
+    "--prompt-hint",
+    "test",
+    "--organization",
+    "test",
+    "--display-name",
+    "test",
+    "--scope",
+    "test",
+    "--output",
+    "json",
+  ]);
+});
+
+test("adoPat args preserve values and pass optional flags and repeated scopes separately", () => {
+  const commandArgs = args({
+    displayName: 'test "display" name',
+    organization: "test org",
+    promptHint: "test hint",
+    scope: ["vso.packaging", "vso.code"],
+    output: "text",
+    mode: "devicecode",
+    domain: "example.com",
+    timeout: "200",
+  });
+
+  expect(commandArgs).toEqual([
+    "ado",
+    "pat",
+    "--prompt-hint",
+    "test hint",
+    "--organization",
+    "test org",
+    "--display-name",
+    'test "display" name',
+    "--scope",
+    "vso.packaging",
+    "--scope",
+    "vso.code",
+    "--output",
+    "text",
+    "--mode",
+    "devicecode",
+    "--domain",
+    "example.com",
+    "--timeout",
+    "200",
   ]);
 });

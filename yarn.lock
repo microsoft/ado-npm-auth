@@ -765,6 +765,7 @@ __metadata:
   dependencies:
     beachball: "npm:^2.60.1"
     lage: "npm:^2.14.15"
+    nano-staged: "npm:^0.9.0"
     prettier: "npm:^3.5.3"
     typescript: "npm:^5.8.2"
   languageName: unknown
@@ -5775,6 +5776,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"nano-staged@npm:^0.9.0":
+  version: 0.9.0
+  resolution: "nano-staged@npm:0.9.0"
+  dependencies:
+    picocolors: "npm:^1.0.0"
+  bin:
+    nano-staged: lib/bin.js
+  checksum: 10c0/7052f159e1c0ce5c4d65df3a17288bd099779819fe13fa658bdd10c0eb41b0094ffa9391d84bd3774f9bcfd41fa5e5f82f0d7cb6f69c2e04d4580cf7f6d7b3f2
+  languageName: node
+  linkType: hard
+
 "nanoid@npm:^3.3.17":
   version: 3.3.18
   resolution: "nanoid@npm:3.3.18"
@@ -6238,7 +6250,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"picocolors@npm:^1.1.1":
+"picocolors@npm:^1.0.0, picocolors@npm:^1.1.1":
   version: 1.1.1
   resolution: "picocolors@npm:1.1.1"
   checksum: 10c0/e2e3e8170ab9d7c7421969adaa7e1b31434f789afb9b3f115f6b96d91945041ac3ceb02e9ec6fe6510ff036bcc0bf91e69a1772edc0b707e12b19c0f2d6bcf58

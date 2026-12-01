@@ -26,28 +26,31 @@ export const args = (options: AdoPatOptions) => {
   const args = [
     "ado",
     "pat",
-    `--prompt-hint "${options.promptHint}"`,
-    `--organization "${options.organization}"`,
-    `--display-name "${options.displayName}"`,
-    ...options.scope.map((scope) => `--scope ${scope}`),
+    "--prompt-hint",
+    options.promptHint,
+    "--organization",
+    options.organization,
+    "--display-name",
+    options.displayName,
+    ...options.scope.flatMap((scope) => ["--scope", scope]),
   ];
 
   if (options.output) {
-    args.push(`--output ${options.output}`);
+    args.push("--output", options.output);
   } else {
-    args.push(`--output json`);
+    args.push("--output", "json");
   }
 
   if (options.mode) {
-    args.push(`--mode "${options.mode}"`);
+    args.push("--mode", options.mode);
   }
 
   if (options.domain) {
-    args.push(`--domain "${options.domain}"`);
+    args.push("--domain", options.domain);
   }
 
   if (options.timeout) {
-    args.push(`--timeout ${options.timeout}`);
+    args.push("--timeout", options.timeout);
   }
 
   return args;

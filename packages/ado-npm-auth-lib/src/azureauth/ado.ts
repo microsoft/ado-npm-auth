@@ -1,10 +1,8 @@
 import { arch, platform } from "node:os";
-import { spawnSync } from "node:child_process";
-import { exec } from "../utils/exec.js";
 import { isSupportedPlatformAndArchitecture } from "./is-supported-platform-and-architecture.js";
 import { azureAuthCommand } from "./azureauth-command.js";
 import { isWsl } from "../utils/is-wsl.js";
-import { isAzureAuthInstalled } from "./is-azureauth-installed.js";
+import { execAzureAuth } from "./execAzureAuth.js";
 
 export type AdoPatOptions = {
   promptHint: string;
@@ -53,72 +51,31 @@ export const adoPat = async (
     ...authCommand,
     `ado`,
     `pat`,
-    `--prompt-hint ${isWsl() ? options.promptHint : `"${options.promptHint}"`}`, // We only use spawn for WSL. spawn does not does not require prompt hint to be wrapped in quotes. exec does.
-    `--organization ${options.organization}`,
-    `--display-name ${options.displayName}`,
-    ...options.scope.map((scope) => `--scope ${scope}`),
+    "--prompt-hint",
+    // Only the shell-based exec path requires quoting the prompt hint.
+    isWsl() ? options.promptHint : `"${options.promptHint}"`,
+    "--organization",
+    options.organization,
+    "--display-name",
+    options.displayName,
+    ...options.scope.flatMap((scope) => ["--scope", scope]),
   ];
 
   if (options.output) {
-    command.push(`--output ${options.output}`);
+    command.push("--output", options.output);
   }
 
   if (options.mode) {
-    command.push(`--mode ${options.mode}`);
+    command.push("--mode", options.mode);
   }
 
   if (options.domain) {
-    command.push(`--domain ${options.domain}`);
+    command.push("--domain", options.domain);
   }
 
   if (options.timeout) {
-    command.push(`--timeout ${options.timeout}`);
+    command.push("--timeout", options.timeout);
   }
 
-  try {
-    let result;
-    if (isWsl()) {
-      try {
-        result = spawnSync(command[0], command.slice(1), { encoding: "utf-8" });
-
-        if (result.status !== 0 || (result.stderr && !result.stdout)) {
-          throw new Error(
-            `Azure Auth failed with exit code ${result.status}: ${result.stderr}`,
-          );
-        }
-      } catch (error: any) {
-        throw new Error(
-          `Failed to get Ado Pat from system AzureAuth: ${error.message}`,
-        );
-      }
-    } else {
-      try {
-        result = await exec(command.join(" "), { env });
-
-        if (result.stderr && !result.stdout) {
-          throw new Error(result.stderr);
-        }
-      } catch (error: any) {
-        throw new Error(
-          `Failed to get Ado Pat from npx AzureAuth: ${error.message}`,
-        );
-      }
-    }
-
-    if (options.output === "json") {
-      try {
-        return JSON.parse(result.stdout) as AdoPatResponse;
-      } catch {
-        throw new Error(`Failed to parse JSON output: ${result.stdout}`);
-      }
-    }
-
-    return result.stdout;
-  } catch (error: any) {
-    if (!(await isAzureAuthInstalled())) {
-      throw new Error(`AzureAuth is not installed: ${error}`);
-    }
-
-    throw new Error(error.message);
-  }
+  return execAzureAuth<AdoPatResponse>(command, env, "PAT", options.output);
 };
