@@ -17,11 +17,12 @@ export const generateNpmrcToken = async (
     case "win32":
     case "darwin": {
       const response = await adoToken(
-      {
-        ...tokenConfig,
-        output: "json",
-      },
-      azureAuthLocation);
+        {
+          ...tokenConfig,
+          output: "json",
+        },
+        azureAuthLocation,
+      );
       return (response as AdoTokenResponse).token;
     }
     default:
