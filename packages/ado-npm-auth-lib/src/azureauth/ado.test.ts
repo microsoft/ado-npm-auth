@@ -132,8 +132,8 @@ test("it should handle errors on wsl if azureauth exit code is not 0", async () 
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError(
-    "Failed to get Ado Pat from system AzureAuth: Azure Auth failed with exit code 1: an error",
+  ).rejects.toThrow(
+    "Failed to get ADO PAT using system azureauth: azureauth failed with exit code 1: an error",
   );
 });
 
@@ -155,8 +155,8 @@ test("it should handle errors on wsl if azureauth has stderr output", async () =
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError(
-    "Failed to get Ado Pat from system AzureAuth: Azure Auth failed with exit code 0: an error",
+  ).rejects.toThrow(
+    "Failed to get ADO PAT using system azureauth: azureauth failed with exit code 0: an error",
   );
 });
 
@@ -179,7 +179,7 @@ test("it should handle json errors", async () => {
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError("Failed to parse JSON output: an error");
+  ).rejects.toThrow("Failed to parse JSON output: an error");
 });
 
 test("it should handle errors from azureauth-cli", async () => {
@@ -201,5 +201,5 @@ test("it should handle errors from azureauth-cli", async () => {
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError("Failed to get Ado Pat from npx AzureAuth: an error");
+  ).rejects.toThrow("Failed to get ADO PAT using npx azureauth: an error");
 });

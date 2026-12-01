@@ -3,9 +3,9 @@
  * The function differentiates between the "new style" URLs that use 'dev.azure.com'
  * and "old style" URLs that use a subdomain of 'visualstudio.com'.
  *
- * @param {string} url - The Azure DevOps URL from which to extract details.
- * @returns {Object} An object containing the `organization` and `project` extracted from the URL.
- * @throws {Error} Throws an error if the URL is invalid, not in the expected format,
+ * @param url - The Azure DevOps URL from which to extract details.
+ * @returns An object containing the `organization` and `project` extracted from the URL.
+ * @throws Throws an error if the URL is invalid, not in the expected format,
  *                 or does not contain the necessary information for extraction.
  *
  * @example
@@ -72,8 +72,8 @@ const extractAdoDetails = (url: string) => {
 
 /**
  * Get the ADO Org for a npm feed
- * @param {string} feedUrl URL of the feed to get the ADO organization from
- * @param {string} [defaultOrg] Backup org in case it cannot be determined from the feed url
+ * @param feedUrl URL of the feed to get the ADO organization from
+ * @param defaultOrg Backup org in case it cannot be determined from the feed url
  * @returns ADO Organization for the feed
  */
 export const getOrganizationFromFeedUrl = (

@@ -3,7 +3,7 @@ import { arch, platform } from "node:os";
 import { beforeEach, expect, test, vi } from "vitest";
 import { exec } from "../utils/exec.js";
 import { isWsl } from "../utils/is-wsl.js";
-import { adoToken, type AdoTokenOptions } from "./adoToken.js";
+import { aadToken, type AadTokenOptions } from "./aadToken.js";
 import { clearMemo as clearAuthMemo } from "./azureauth-command.js";
 import { isAzureAuthInstalled } from "./is-azureauth-installed.js";
 import { isSupportedPlatformAndArchitecture } from "./is-supported-platform-and-architecture.js";
@@ -18,7 +18,7 @@ vi.mock("./is-supported-platform-and-architecture.js", () => ({
   isSupportedPlatformAndArchitecture: vi.fn(),
 }));
 
-const options: AdoTokenOptions = {
+const options: AadTokenOptions = {
   resource: "test-resource",
   client: "test-client",
   tenant: "test-tenant",
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 test("returns raw output and passes required AAD arguments through npm", async () => {
-  await expect(adoToken(options)).resolves.toBe("test-token");
+  await expect(aadToken(options)).resolves.toBe("test-token");
 
   expect(exec).toHaveBeenCalledExactlyOnceWith(
     "npm exec --silent --yes azureauth -- aad --resource test-resource --client test-client --tenant test-tenant",
@@ -68,7 +68,7 @@ test("passes optional AAD arguments and parses JSON output", async () => {
   });
 
   await expect(
-    adoToken({
+    aadToken({
       ...options,
       domain: "example.com",
       output: "json",
@@ -84,7 +84,7 @@ test("passes optional AAD arguments and parses JSON output", async () => {
 });
 
 test("uses a custom executable with the current environment", async () => {
-  await expect(adoToken(options, "custom-azureauth")).resolves.toBe(
+  await expect(aadToken(options, "custom-azureauth")).resolves.toBe(
     "test-token",
   );
 
@@ -97,11 +97,11 @@ test("uses a custom executable with the current environment", async () => {
 test.each([
   [undefined, "azureauth.exe"],
   ["custom-azureauth.exe", "custom-azureauth.exe"],
-])("spawns AzureAuth on WSL with location %s", async (location, executable) => {
+])("spawns azureauth on WSL with location %s", async (location, executable) => {
   vi.mocked(isWsl).mockReturnValue(true);
 
   await expect(
-    adoToken(
+    aadToken(
       {
         ...options,
         resource: "resource with spaces",
@@ -149,16 +149,16 @@ test.each([0, 1])("rejects WSL failures with exit code %s", async (status) => {
     signal: null,
   });
 
-  await expect(adoToken(options)).rejects.toThrow(
-    `Failed to get Ado Token from system AzureAuth: Azure Auth failed with exit code ${status}: authentication failed`,
+  await expect(aadToken(options)).rejects.toThrow(
+    `Failed to get AAD token using system azureauth: azureauth failed with exit code ${status}: authentication failed`,
   );
 });
 
 test("reports command execution errors", async () => {
   vi.mocked(exec).mockRejectedValue(new Error("command failed"));
 
-  await expect(adoToken(options)).rejects.toThrow(
-    "Failed to get Ado Token from npx AzureAuth: command failed",
+  await expect(aadToken(options)).rejects.toThrow(
+    "Failed to get AAD token using npx azureauth: command failed",
   );
 });
 
@@ -168,33 +168,33 @@ test("rejects stderr without a token", async () => {
     stderr: "authentication failed",
   });
 
-  await expect(adoToken(options)).rejects.toThrow(
-    "Failed to get Ado Token from npx AzureAuth: authentication failed",
+  await expect(aadToken(options)).rejects.toThrow(
+    "Failed to get AAD token using npx azureauth: authentication failed",
   );
 });
 
 test("rejects malformed JSON output", async () => {
   vi.mocked(exec).mockResolvedValue({ stdout: "invalid json", stderr: "" });
 
-  await expect(adoToken({ ...options, output: "json" })).rejects.toThrow(
+  await expect(aadToken({ ...options, output: "json" })).rejects.toThrow(
     "Failed to parse JSON output: invalid json",
   );
 });
 
-test("reports a missing AzureAuth installation after a command failure", async () => {
+test("reports a missing azureauth installation after a command failure", async () => {
   vi.mocked(exec).mockRejectedValue(new Error("command not found"));
   vi.mocked(isAzureAuthInstalled).mockResolvedValue(false);
 
-  await expect(adoToken(options)).rejects.toThrow(
-    "AzureAuth is not installed: Error: Failed to get Ado Token from npx AzureAuth: command not found",
+  await expect(aadToken(options)).rejects.toThrow(
+    "azureauth is not installed: Error: Failed to get AAD token using npx azureauth: command not found",
   );
 });
 
-test("rejects unsupported platforms before executing AzureAuth", async () => {
+test("rejects unsupported platforms before executing azureauth", async () => {
   vi.mocked(isSupportedPlatformAndArchitecture).mockReturnValue(false);
 
-  await expect(adoToken(options)).rejects.toThrow(
-    `AzureAuth is not supported for platform ${platform()} and architecture ${arch()}`,
+  await expect(aadToken(options)).rejects.toThrow(
+    `azureauth is not supported for platform ${platform()} and architecture ${arch()}`,
   );
   expect(exec).not.toHaveBeenCalled();
   expect(spawnSync).not.toHaveBeenCalled();

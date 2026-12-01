@@ -1,12 +1,12 @@
 import { platform } from "node:os";
 import { beforeEach, expect, test, vi } from "vitest";
-import { adoToken, type AdoTokenOptions } from "../azureauth/adoToken.js";
+import { aadToken, type AadTokenOptions } from "../azureauth/aadToken.js";
 import { generateNpmrcToken } from "./generate-npmrc-token.js";
 
 vi.mock("node:os", () => ({ platform: vi.fn() }));
-vi.mock("../azureauth/adoToken.js", () => ({ adoToken: vi.fn() }));
+vi.mock("../azureauth/aadToken.js", () => ({ aadToken: vi.fn() }));
 
-const options: AdoTokenOptions = {
+const options: AadTokenOptions = {
   resource: "test-resource",
   client: "test-client",
   tenant: "test-tenant",
@@ -17,7 +17,7 @@ const options: AdoTokenOptions = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(platform).mockReturnValue("win32");
-  vi.mocked(adoToken).mockResolvedValue({
+  vi.mocked(aadToken).mockResolvedValue({
     user: "test-user",
     display_name: "Test User",
     token: "test-token",
@@ -32,16 +32,16 @@ test.each(["win32", "darwin"] as const)(
 
     await expect(generateNpmrcToken(options)).resolves.toBe("test-token");
 
-    expect(adoToken).toHaveBeenCalledExactlyOnceWith(options, undefined);
+    expect(aadToken).toHaveBeenCalledExactlyOnceWith(options, undefined);
   },
 );
 
-test("forwards a custom AzureAuth location", async () => {
+test("forwards a custom azureauth location", async () => {
   await expect(generateNpmrcToken(options, "custom-azureauth")).resolves.toBe(
     "test-token",
   );
 
-  expect(adoToken).toHaveBeenCalledExactlyOnceWith(options, "custom-azureauth");
+  expect(aadToken).toHaveBeenCalledExactlyOnceWith(options, "custom-azureauth");
 });
 
 test("rejects unsupported platforms without requesting a token", async () => {
@@ -50,12 +50,12 @@ test("rejects unsupported platforms without requesting a token", async () => {
   await expect(generateNpmrcToken(options)).rejects.toThrow(
     "Platform linux is not supported for ADO authentication with Token",
   );
-  expect(adoToken).not.toHaveBeenCalled();
+  expect(aadToken).not.toHaveBeenCalled();
 });
 
 test("propagates token acquisition errors", async () => {
   const error = new Error("authentication failed");
-  vi.mocked(adoToken).mockRejectedValue(error);
+  vi.mocked(aadToken).mockRejectedValue(error);
 
   await expect(generateNpmrcToken(options)).rejects.toBe(error);
 });

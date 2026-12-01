@@ -3,7 +3,7 @@ import { isWsl } from "../utils/is-wsl.js";
 
 /**
  * Determines if the currently running platform is supported by azureauth. Currently, supported platforms are Windows, Mac & WSL
- * @returns { boolean } if the current platform is supported by azureauth
+ * @returns Whether the current platform is supported by azureauth
  */
 export const isSupportedPlatformAndArchitecture = (): boolean => {
   const supportedPlatformsAndArchitectures: Record<string, string[]> = {

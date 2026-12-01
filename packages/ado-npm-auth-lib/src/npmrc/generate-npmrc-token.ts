@@ -1,29 +1,29 @@
 import { platform } from "node:os";
 import {
-  type AdoTokenOptions,
-  type AdoTokenResponse,
-  adoToken,
-} from "../azureauth/adoToken.js";
+  type AadTokenOptions,
+  type AadTokenResponse,
+  aadToken,
+} from "../azureauth/aadToken.js";
 
 /**
- * Generates a valid ADO PAT, scoped for vso.packaging in the given ado organization, 30 minute timeout
- * @returns { string } a valid ADO PAT
+ * Generates an AAD token for npm authentication using the given configuration.
+ * @returns a valid AAD token
  */
 export const generateNpmrcToken = async (
-  tokenConfig: AdoTokenOptions,
+  tokenConfig: AadTokenOptions,
   azureAuthLocation?: string,
 ): Promise<string> => {
   switch (platform()) {
     case "win32":
     case "darwin": {
-      const response = await adoToken(
+      const response = await aadToken(
         {
           ...tokenConfig,
           output: "json",
         },
         azureAuthLocation,
       );
-      return (response as AdoTokenResponse).token;
+      return (response as AadTokenResponse).token;
     }
     default:
       throw new Error(

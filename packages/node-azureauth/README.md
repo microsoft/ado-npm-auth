@@ -2,8 +2,7 @@
 
 This package wraps the https://github.com/AzureAD/microsoft-authentication-cli with a node.js exec wrapper.
 
-That way the `azureauth` CLI can be downloaded automatically, and therefore scoped to the `./node_modules/.bin` allowing for multiple versions of the AzureAuth CLI
-to exist on one machine at once.
+That way the `azureauth` CLI can be downloaded automatically, and therefore scoped to the `./node_modules/.bin`, allowing for multiple versions of the CLI to exist on a machine at once.
 
 ## Usage
 
