@@ -1,17 +1,17 @@
 import { run, args } from "./pat.js";
 import { expect, test, vi } from "vitest";
 
-test("adoPat", async () => {
-  vi.mock("execa", () => {
-    return {
-      execa: () => {
-        return Promise.resolve({
-          stdout: "test123",
-        });
-      },
-    };
-  });
+vi.mock("execa", () => {
+  return {
+    execa: () => {
+      return Promise.resolve({
+        stdout: "test123",
+      });
+    },
+  };
+});
 
+test("adoPat", async () => {
   const pat = await run({
     displayName: "test",
     organization: "test",

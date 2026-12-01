@@ -1,0 +1,194 @@
+import { spawnSync } from "node:child_process";
+import { arch, platform } from "node:os";
+import { beforeEach, expect, test, vi } from "vitest";
+import { exec } from "../utils/exec.js";
+import { isWsl } from "../utils/is-wsl.js";
+import { adoToken, type AdoTokenOptions } from "./adoToken.js";
+import { clearMemo as clearAuthMemo } from "./azureauth-command.js";
+import { isAzureAuthInstalled } from "./is-azureauth-installed.js";
+import { isSupportedPlatformAndArchitecture } from "./is-supported-platform-and-architecture.js";
+
+vi.mock("node:child_process", () => ({ spawnSync: vi.fn() }));
+vi.mock("../utils/exec.js", () => ({ exec: vi.fn() }));
+vi.mock("../utils/is-wsl.js", () => ({ isWsl: vi.fn() }));
+vi.mock("./is-azureauth-installed.js", () => ({
+  isAzureAuthInstalled: vi.fn(),
+}));
+vi.mock("./is-supported-platform-and-architecture.js", () => ({
+  isSupportedPlatformAndArchitecture: vi.fn(),
+}));
+
+const options: AdoTokenOptions = {
+  resource: "test-resource",
+  client: "test-client",
+  tenant: "test-tenant",
+};
+const response = {
+  user: "test-user",
+  display_name: "Test User",
+  token: "test-token",
+  expiration_date: "2026-12-01T00:00:00Z",
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  clearAuthMemo();
+  vi.mocked(isSupportedPlatformAndArchitecture).mockReturnValue(true);
+  vi.mocked(isAzureAuthInstalled).mockResolvedValue(true);
+  vi.mocked(isWsl).mockReturnValue(false);
+  vi.mocked(exec).mockResolvedValue({ stdout: "test-token", stderr: "" });
+  vi.mocked(spawnSync).mockReturnValue({
+    pid: 123,
+    output: [],
+    stdout: JSON.stringify(response),
+    stderr: "",
+    status: 0,
+    signal: null,
+  });
+});
+
+test("returns raw output and passes required AAD arguments through npm", async () => {
+  await expect(adoToken(options)).resolves.toBe("test-token");
+
+  expect(exec).toHaveBeenCalledExactlyOnceWith(
+    "npm exec --silent --yes azureauth -- aad --resource test-resource --client test-client --tenant test-tenant",
+    {
+      env: expect.objectContaining({
+        npm_config_registry: "https://registry.npmjs.org",
+      }),
+    },
+  );
+  expect(spawnSync).not.toHaveBeenCalled();
+});
+
+test("passes optional AAD arguments and parses JSON output", async () => {
+  vi.mocked(exec).mockResolvedValue({
+    stdout: JSON.stringify(response),
+    stderr: "a warning",
+  });
+
+  await expect(
+    adoToken({
+      ...options,
+      domain: "example.com",
+      output: "json",
+      mode: "devicecode",
+      timeout: "200",
+    }),
+  ).resolves.toEqual(response);
+
+  expect(exec).toHaveBeenCalledExactlyOnceWith(
+    "npm exec --silent --yes azureauth -- aad --resource test-resource --client test-client --tenant test-tenant --domain example.com --output json --mode devicecode --timeout 200",
+    expect.anything(),
+  );
+});
+
+test("uses a custom executable with the current environment", async () => {
+  await expect(adoToken(options, "custom-azureauth")).resolves.toBe(
+    "test-token",
+  );
+
+  expect(exec).toHaveBeenCalledExactlyOnceWith(
+    "custom-azureauth aad --resource test-resource --client test-client --tenant test-tenant",
+    { env: process.env },
+  );
+});
+
+test.each([
+  [undefined, "azureauth.exe"],
+  ["custom-azureauth.exe", "custom-azureauth.exe"],
+])("spawns AzureAuth on WSL with location %s", async (location, executable) => {
+  vi.mocked(isWsl).mockReturnValue(true);
+
+  await expect(
+    adoToken(
+      {
+        ...options,
+        domain: "example.com",
+        output: "json",
+        mode: "broker",
+        timeout: "200",
+      },
+      location,
+    ),
+  ).resolves.toEqual(response);
+
+  expect(spawnSync).toHaveBeenCalledExactlyOnceWith(
+    executable,
+    [
+      "aad",
+      "--resource test-resource",
+      "--client test-client",
+      "--tenant test-tenant",
+      "--domain example.com",
+      "--output json",
+      "--mode broker",
+      "--timeout 200",
+    ],
+    { encoding: "utf-8" },
+  );
+  expect(exec).not.toHaveBeenCalled();
+});
+
+test.each([0, 1])("rejects WSL failures with exit code %s", async (status) => {
+  vi.mocked(isWsl).mockReturnValue(true);
+  vi.mocked(spawnSync).mockReturnValue({
+    pid: 123,
+    output: [],
+    stdout: "",
+    stderr: "authentication failed",
+    status,
+    signal: null,
+  });
+
+  await expect(adoToken(options)).rejects.toThrow(
+    `Failed to get Ado Token from system AzureAuth: Azure Auth failed with exit code ${status}: authentication failed`,
+  );
+});
+
+test("reports command execution errors", async () => {
+  vi.mocked(exec).mockRejectedValue(new Error("command failed"));
+
+  await expect(adoToken(options)).rejects.toThrow(
+    "Failed to get Ado Token from npx AzureAuth: command failed",
+  );
+});
+
+test("rejects stderr without a token", async () => {
+  vi.mocked(exec).mockResolvedValue({
+    stdout: "",
+    stderr: "authentication failed",
+  });
+
+  await expect(adoToken(options)).rejects.toThrow(
+    "Failed to get Ado Token from npx AzureAuth: authentication failed",
+  );
+});
+
+test("rejects malformed JSON output", async () => {
+  vi.mocked(exec).mockResolvedValue({ stdout: "invalid json", stderr: "" });
+
+  await expect(adoToken({ ...options, output: "json" })).rejects.toThrow(
+    "Failed to parse JSON output: invalid json",
+  );
+});
+
+test("reports a missing AzureAuth installation after a command failure", async () => {
+  vi.mocked(exec).mockRejectedValue(new Error("command not found"));
+  vi.mocked(isAzureAuthInstalled).mockResolvedValue(false);
+
+  await expect(adoToken(options)).rejects.toThrow(
+    "AzureAuth is not installed: Error: Failed to get Ado Token from npx AzureAuth: command not found",
+  );
+});
+
+test("rejects unsupported platforms before executing AzureAuth", async () => {
+  vi.mocked(isSupportedPlatformAndArchitecture).mockReturnValue(false);
+
+  await expect(adoToken(options)).rejects.toThrow(
+    `AzureAuth is not supported for platform ${platform()} and architecture ${arch()}`,
+  );
+  expect(exec).not.toHaveBeenCalled();
+  expect(spawnSync).not.toHaveBeenCalled();
+  expect(isAzureAuthInstalled).not.toHaveBeenCalled();
+});

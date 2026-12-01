@@ -4,13 +4,11 @@ import { exec } from "../utils/exec.js";
 import * as utils from "../utils/is-wsl.js";
 import type { AdoPatResponse } from "./ado.js";
 import { adoPat } from "./ado.js";
+import { clearMemo as clearAuthMemo } from "./azureauth-command.js";
 
-vi.mock("child_process", async () => {
+vi.mock("node:child_process", async () => {
   return {
-    spawnSync: vi.fn(() => {
-      error: {
-      }
-    }),
+    spawnSync: vi.fn(),
   };
 });
 
@@ -40,6 +38,7 @@ vi.mock("./is-supported-platform-and-architecture.js", async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearAuthMemo();
 });
 
 test("it should spawn azureauth", async () => {
@@ -86,13 +85,8 @@ test("it should spawnSync azureauth on wsl", async () => {
   })) as AdoPatResponse;
 
   expect(spawnSync).toHaveBeenCalledWith(
-    "npm",
+    "azureauth.exe",
     [
-      "exec",
-      "--silent",
-      "--yes",
-      "azureauth",
-      "--",
       "ado",
       "pat",
       "--prompt-hint hint",
