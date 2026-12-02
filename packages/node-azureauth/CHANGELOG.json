@@ -2,6 +2,21 @@
   "name": "azureauth",
   "entries": [
     {
+      "date": "Wed, 02 Dec 2026 22:45:07 GMT",
+      "version": "0.15.3",
+      "tag": "azureauth_v0.15.3",
+      "comments": {
+        "patch": [
+          {
+            "author": "dannyvv@microsoft.com",
+            "package": "azureauth",
+            "commit": "41eb080594fbf9394ce8f195a93b14bb3c1d5e17",
+            "comment": "Address security fixes"
+          }
+        ]
+      }
+    },
+    {
       "date": "Wed, 02 Dec 2026 22:00:33 GMT",
       "version": "0.15.2",
       "tag": "azureauth_v0.15.2",

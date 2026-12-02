@@ -1,6 +1,6 @@
 {
   "name": "@microsoft/yarn-plugin-ado-auth",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Yarn plugin to enable Azure DevOps authentication for private npm registries.",
   "repository": "https://github.com/microsoft/ado-npm-auth",
   "license": "MIT",

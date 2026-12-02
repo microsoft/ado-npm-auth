@@ -1,6 +1,6 @@
 {
   "name": "azureauth",
-  "version": "0.15.2",
+  "version": "0.15.3",
   "description": "Wraps the azureauth CLI for performing AAD authentication",
   "bin": "./scripts/azureauth.cjs",
   "repository": {
