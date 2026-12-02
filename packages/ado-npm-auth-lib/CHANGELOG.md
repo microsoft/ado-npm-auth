@@ -1,8 +1,17 @@
 # Change Log - @microsoft/ado-npm-auth-lib
 
-<!-- This log was last generated on Wed, 02 Dec 2026 20:19:23 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 02 Dec 2026 22:00:33 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.12.1
+
+Wed, 02 Dec 2026 22:00:33 GMT
+
+### Patches
+
+- Address security fixes (dannyvv@microsoft.com)
+- Bump azureauth to v0.15.2
 
 ## 0.12.0
 
