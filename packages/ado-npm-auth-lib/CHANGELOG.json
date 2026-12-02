@@ -2,6 +2,43 @@
   "name": "@microsoft/ado-npm-auth-lib",
   "entries": [
     {
+      "date": "Wed, 02 Dec 2026 18:50:32 GMT",
+      "version": "0.12.0",
+      "tag": "@microsoft/ado-npm-auth-lib_v0.12.0",
+      "comments": {
+        "none": [
+          {
+            "author": "dannyvv@microsoft.com",
+            "package": "@microsoft/ado-npm-auth-lib",
+            "commit": "3ba4e79e0d41c5a80d896d56e505fd6aef9f4b6c",
+            "comment": "Bump vitest from 4.1.8 to 4.1.11 (development dependency only)."
+          }
+        ],
+        "minor": [
+          {
+            "author": "dannyvv@microsoft.com",
+            "package": "@microsoft/ado-npm-auth-lib",
+            "commit": "4dfefdbc7beb706ed2fa6afef01f42f0c2a687de",
+            "comment": "Add support for AAD Token generation in the core library"
+          },
+          {
+            "author": "beachball",
+            "package": "@microsoft/ado-npm-auth-lib",
+            "comment": "Bump azureauth to v0.15.1",
+            "commit": "not available"
+          }
+        ],
+        "patch": [
+          {
+            "author": "elcraig@microsoft.com",
+            "package": "@microsoft/ado-npm-auth-lib",
+            "commit": "4dfefdbc7beb706ed2fa6afef01f42f0c2a687de",
+            "comment": "Fix spawning commands on WSL"
+          }
+        ]
+      }
+    },
+    {
       "date": "Wed, 19 Aug 2026 22:16:56 GMT",
       "version": "0.11.1",
       "tag": "@microsoft/ado-npm-auth-lib_v0.11.1",
