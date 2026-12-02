@@ -9,7 +9,7 @@ export const clearMemo = () => {
 
 /**
  * Determine if a valid version (>=0.8.0.0) is installed
- * @returns { boolean } Whether a valid version of azureauth is installed
+ * @returns Whether a valid version of azureauth is installed
  */
 export const isAzureAuthInstalled = async (): Promise<boolean> => {
   if (memo === undefined) {

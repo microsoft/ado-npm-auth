@@ -4,13 +4,11 @@ import { exec } from "../utils/exec.js";
 import * as utils from "../utils/is-wsl.js";
 import type { AdoPatResponse } from "./ado.js";
 import { adoPat } from "./ado.js";
+import { clearMemo as clearAuthMemo } from "./azureauth-command.js";
 
-vi.mock("child_process", async () => {
+vi.mock("node:child_process", async () => {
   return {
-    spawnSync: vi.fn(() => {
-      error: {
-      }
-    }),
+    spawnSync: vi.fn(),
   };
 });
 
@@ -40,6 +38,7 @@ vi.mock("./is-supported-platform-and-architecture.js", async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearAuthMemo();
 });
 
 test("it should spawn azureauth", async () => {
@@ -76,32 +75,39 @@ test("it should spawnSync azureauth on wsl", async () => {
   vi.mocked(utils.isWsl).mockReturnValue(true);
 
   const results = (await adoPat({
-    promptHint: "hint",
+    promptHint: 'hint with "quotes" and spaces',
     organization: "org",
     displayName: "test display",
-    scope: ["foobar"],
+    scope: ["foobar", "vso.packaging"],
     output: "json",
+    mode: "broker",
     domain: "baz.com",
     timeout: "200",
   })) as AdoPatResponse;
 
   expect(spawnSync).toHaveBeenCalledWith(
-    "npm",
+    "azureauth.exe",
     [
-      "exec",
-      "--silent",
-      "--yes",
-      "azureauth",
-      "--",
       "ado",
       "pat",
-      "--prompt-hint hint",
-      "--organization org",
-      "--display-name test display",
-      "--scope foobar",
-      "--output json",
-      "--domain baz.com",
-      "--timeout 200",
+      "--prompt-hint",
+      'hint with "quotes" and spaces',
+      "--organization",
+      "org",
+      "--display-name",
+      "test display",
+      "--scope",
+      "foobar",
+      "--scope",
+      "vso.packaging",
+      "--output",
+      "json",
+      "--mode",
+      "broker",
+      "--domain",
+      "baz.com",
+      "--timeout",
+      "200",
     ],
     expect.anything(),
   );
@@ -126,8 +132,8 @@ test("it should handle errors on wsl if azureauth exit code is not 0", async () 
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError(
-    "Failed to get Ado Pat from system AzureAuth: Azure Auth failed with exit code 1: an error",
+  ).rejects.toThrow(
+    "Failed to get ADO PAT using system azureauth: azureauth failed with exit code 1: an error",
   );
 });
 
@@ -149,8 +155,8 @@ test("it should handle errors on wsl if azureauth has stderr output", async () =
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError(
-    "Failed to get Ado Pat from system AzureAuth: Azure Auth failed with exit code 0: an error",
+  ).rejects.toThrow(
+    "Failed to get ADO PAT using system azureauth: azureauth failed with exit code 0: an error",
   );
 });
 
@@ -173,7 +179,7 @@ test("it should handle json errors", async () => {
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError("Failed to parse JSON output: an error");
+  ).rejects.toThrow("Failed to parse JSON output: an error");
 });
 
 test("it should handle errors from azureauth-cli", async () => {
@@ -195,5 +201,5 @@ test("it should handle errors from azureauth-cli", async () => {
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrowError("Failed to get Ado Pat from npx AzureAuth: an error");
+  ).rejects.toThrow("Failed to get ADO PAT using npx azureauth: an error");
 });

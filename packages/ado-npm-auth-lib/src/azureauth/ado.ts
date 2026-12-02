@@ -1,35 +1,56 @@
 import { arch, platform } from "node:os";
-import { spawnSync } from "node:child_process";
-import { exec } from "../utils/exec.js";
 import { isSupportedPlatformAndArchitecture } from "./is-supported-platform-and-architecture.js";
 import { azureAuthCommand } from "./azureauth-command.js";
 import { isWsl } from "../utils/is-wsl.js";
-import { isAzureAuthInstalled } from "./is-azureauth-installed.js";
+import { execAzureAuth } from "./execAzureAuth.js";
 
 export type AdoPatOptions = {
+  /** Context for authentication prompts and telemetry, when captured. */
   promptHint: string;
+  /** Name of the Azure DevOps organization. */
   organization: string;
+  /** Name of the PAT. */
   displayName: string;
+  /** Token scopes for accessing Azure DevOps resources, passed as repeated `--scope` flags. */
   scope: string[];
-  output?: string;
+  /** Controls how PAT information is displayed. Defaults to "token". */
+  output?:
+    | "none"
+    | "status"
+    | "token"
+    | "base64"
+    | "header"
+    | "headervalue"
+    | "json";
+  /** Authentication mode. Supported modes and defaults vary by platform. */
   mode?: string;
+  /** Preferred domain for cached accounts; skips the picker if only one matches. Defaults to "microsoft.com". */
   domain?: string;
+  /** Authentication timeout in minutes. Defaults to 15. */
   timeout?: string;
 };
 
 export type AdoPatResponse = {
+  /** Name of the PAT. */
   displayName: string;
+  /** PAT expiration date as reported by `azureauth`. */
   validTo: string;
+  /** Scopes granted to the PAT. */
   scope: string[];
+  /** Target account identifiers associated with the PAT. */
   targetAccounts: string[];
+  /** Date from which the PAT is valid, as reported by `azureauth`. */
   validFrom: string;
+  /** Identifier of the PAT authorization. */
   authorizationId: string;
+  /** Personal access token for Azure DevOps. */
   token: string;
 };
 
 /**
- * Wrapper for `azureauth ado pat`. Please run `azureauth ado pat --help` for full command options and description
+ * Wrapper for `azureauth ado pat`. Please run `azureauth ado pat --help` for full command options and description.
  * @param options Options for PAT generation
+ * @param azureAuthLocation Optional path to the `azureauth` executable
  * @returns ADO PAT details
  */
 export const adoPat = async (
@@ -38,7 +59,7 @@ export const adoPat = async (
 ): Promise<AdoPatResponse | string> => {
   if (!isSupportedPlatformAndArchitecture()) {
     throw new Error(
-      `AzureAuth is not supported for platform ${platform()} and architecture ${arch()}`,
+      `azureauth is not supported for platform ${platform()} and architecture ${arch()}`,
     );
   }
 
@@ -53,72 +74,31 @@ export const adoPat = async (
     ...authCommand,
     `ado`,
     `pat`,
-    `--prompt-hint ${isWsl() ? options.promptHint : `"${options.promptHint}"`}`, // We only use spawn for WSL. spawn does not does not require prompt hint to be wrapped in quotes. exec does.
-    `--organization ${options.organization}`,
-    `--display-name ${options.displayName}`,
-    ...options.scope.map((scope) => `--scope ${scope}`),
+    "--prompt-hint",
+    // Only the shell-based exec path requires quoting the prompt hint.
+    isWsl() ? options.promptHint : `"${options.promptHint}"`,
+    "--organization",
+    options.organization,
+    "--display-name",
+    options.displayName,
+    ...options.scope.flatMap((scope) => ["--scope", scope]),
   ];
 
   if (options.output) {
-    command.push(`--output ${options.output}`);
+    command.push("--output", options.output);
   }
 
   if (options.mode) {
-    command.push(`--mode ${options.mode}`);
+    command.push("--mode", options.mode);
   }
 
   if (options.domain) {
-    command.push(`--domain ${options.domain}`);
+    command.push("--domain", options.domain);
   }
 
   if (options.timeout) {
-    command.push(`--timeout ${options.timeout}`);
+    command.push("--timeout", options.timeout);
   }
 
-  try {
-    let result;
-    if (isWsl()) {
-      try {
-        result = spawnSync(command[0], command.slice(1), { encoding: "utf-8" });
-
-        if (result.status !== 0 || (result.stderr && !result.stdout)) {
-          throw new Error(
-            `Azure Auth failed with exit code ${result.status}: ${result.stderr}`,
-          );
-        }
-      } catch (error: any) {
-        throw new Error(
-          `Failed to get Ado Pat from system AzureAuth: ${error.message}`,
-        );
-      }
-    } else {
-      try {
-        result = await exec(command.join(" "), { env });
-
-        if (result.stderr && !result.stdout) {
-          throw new Error(result.stderr);
-        }
-      } catch (error: any) {
-        throw new Error(
-          `Failed to get Ado Pat from npx AzureAuth: ${error.message}`,
-        );
-      }
-    }
-
-    if (options.output === "json") {
-      try {
-        return JSON.parse(result.stdout) as AdoPatResponse;
-      } catch {
-        throw new Error(`Failed to parse JSON output: ${result.stdout}`);
-      }
-    }
-
-    return result.stdout;
-  } catch (error: any) {
-    if (!(await isAzureAuthInstalled())) {
-      throw new Error(`AzureAuth is not installed: ${error}`);
-    }
-
-    throw new Error(error.message);
-  }
+  return execAzureAuth<AdoPatResponse>(command, env, "ADO PAT", options.output);
 };

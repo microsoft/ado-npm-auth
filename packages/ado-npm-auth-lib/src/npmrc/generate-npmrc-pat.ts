@@ -6,7 +6,7 @@ import { credentialProviderPat } from "./nugetCredentialProvider.js";
 
 /**
  * Generates a valid ADO PAT, scoped for vso.packaging in the given ado organization, 30 minute timeout
- * @returns { string } a valid ADO PAT
+ * @returns a valid ADO PAT
  */
 export const generateNpmrcPat = async (
   organization: string,

@@ -11,7 +11,7 @@ test("getFeedWithoutProtocol with a normal feed", () => {
 });
 
 test("getFeedWithoutProtocol throws error with an empty feed", () => {
-  expect(() => getFeedWithoutProtocol("")).toThrowError("Invalid URL");
+  expect(() => getFeedWithoutProtocol("")).toThrow("Invalid URL");
 });
 
 test("getFeedWithoutProtocol with a port specified", () => {

@@ -7,3 +7,4 @@ lib
 .yarn/global
 .yarn/install-state.gz
 *.tgz
+*.tmp.md
