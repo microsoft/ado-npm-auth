@@ -1,8 +1,16 @@
 # Change Log - @microsoft/yarn-plugin-ado-auth
 
-<!-- This log was last generated on Thu, 20 Aug 2026 17:08:11 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 02 Dec 2026 20:19:23 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.3.3
+
+Wed, 02 Dec 2026 20:19:23 GMT
+
+### Patches
+
+- Bump @microsoft/ado-npm-auth-lib to v0.12.0
 
 ## 0.3.2
 
