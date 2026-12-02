@@ -1,7 +1,11 @@
-import { exec as _exec, spawn } from "node:child_process";
+import { execFile as _execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 
-export const exec = promisify(_exec);
+/**
+ * Runs an executable directly with an argument array, without a shell.
+ * Never route untrusted input through a shell command string.
+ */
+export const execFile = promisify(_execFile);
 
 /**
  * Executes a command as a child process.

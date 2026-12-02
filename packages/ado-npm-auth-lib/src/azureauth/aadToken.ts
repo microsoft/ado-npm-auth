@@ -1,7 +1,7 @@
 import { arch, platform } from "node:os";
 import { isSupportedPlatformAndArchitecture } from "./is-supported-platform-and-architecture.js";
 import { azureAuthCommand } from "./azureauth-command.js";
-import { execAzureAuth } from "./execAzureAuth.js";
+import { assertSafeArgument, execAzureAuth } from "./execAzureAuth.js";
 
 export type AadTokenOptions = {
   /** ID of the resource to authenticate to. */
@@ -46,6 +46,16 @@ export const aadToken = async (
     throw new Error(
       `azureauth is not supported for platform ${platform()} and architecture ${arch()}`,
     );
+  }
+
+  for (const name of ["resource", "client", "tenant"] as const) {
+    assertSafeArgument(name, options[name]);
+  }
+  for (const name of ["output", "mode", "domain", "timeout"] as const) {
+    const value = options[name];
+    if (value) {
+      assertSafeArgument(name, value);
+    }
   }
 
   const { command: authCommand, env } = azureAuthLocation

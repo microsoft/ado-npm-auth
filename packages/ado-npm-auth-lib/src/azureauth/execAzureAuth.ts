@@ -1,7 +1,26 @@
 import { spawnSync } from "node:child_process";
-import { exec } from "../utils/exec.js";
+import { execFile } from "../utils/exec.js";
 import { isWsl } from "../utils/is-wsl.js";
 import { isAzureAuthInstalled } from "./is-azureauth-installed.js";
+
+const SAFE_ARGUMENT = /^[\w.:@/-]+$/;
+
+/**
+ * Throws if an `azureauth` argument contains characters outside the allowed set.
+ * azureauth is launched without a shell, but inputs are validated anyway as
+ * defense in depth (e.g. `npm exec` forwards arguments to the azureauth bin).
+ */
+export const assertSafeArgument = (
+  name: string,
+  value: string,
+  pattern: RegExp = SAFE_ARGUMENT,
+) => {
+  if (!pattern.test(value)) {
+    throw new Error(
+      `Invalid value for --${name}: ${JSON.stringify(value)} contains unsupported characters`,
+    );
+  }
+};
 
 /**
  * Runs `azureauth`, parses JSON when requested, and diagnoses missing installations.
@@ -34,7 +53,7 @@ export async function execAzureAuth<T>(
 }
 
 /**
- * Executes `azureauth` through the system binary on WSL or the shell elsewhere,
+ * Executes `azureauth` without a shell (system binary on WSL, npm exec elsewhere),
  * adding token-specific context to execution errors.
  */
 async function execAzureAuthCommand(
@@ -43,10 +62,11 @@ async function execAzureAuthCommand(
   tokenKind: "ADO PAT" | "AAD token",
 ): Promise<string> {
   const wsl = isWsl();
+  const [file, ...args] = command;
 
   try {
     if (wsl) {
-      const result = spawnSync(command[0], command.slice(1), {
+      const result = spawnSync(file, args, {
         encoding: "utf-8",
       });
 
@@ -59,7 +79,7 @@ async function execAzureAuthCommand(
       return result.stdout;
     }
 
-    const result = await exec(command.join(" "), { env });
+    const result = await execFile(file, args, { env });
 
     if (result.stderr && !result.stdout) {
       throw new Error(result.stderr);

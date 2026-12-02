@@ -1,8 +1,10 @@
 import { arch, platform } from "node:os";
 import { isSupportedPlatformAndArchitecture } from "./is-supported-platform-and-architecture.js";
 import { azureAuthCommand } from "./azureauth-command.js";
-import { isWsl } from "../utils/is-wsl.js";
-import { execAzureAuth } from "./execAzureAuth.js";
+import { isValidAdoOrganization } from "../utils/get-organization-from-feed-url.js";
+import { assertSafeArgument, execAzureAuth } from "./execAzureAuth.js";
+
+const SAFE_PROMPT_HINT = /^[\w .,:@/-]+$/;
 
 export type AdoPatOptions = {
   /** Context for authentication prompts and telemetry, when captured. */
@@ -63,6 +65,21 @@ export const adoPat = async (
     );
   }
 
+  if (!isValidAdoOrganization(options.organization)) {
+    throw new Error(
+      `Invalid Azure DevOps organization: ${JSON.stringify(options.organization)}`,
+    );
+  }
+  assertSafeArgument("prompt-hint", options.promptHint, SAFE_PROMPT_HINT);
+  assertSafeArgument("display-name", options.displayName);
+  options.scope.forEach((scope) => assertSafeArgument("scope", scope));
+  for (const name of ["output", "mode", "domain", "timeout"] as const) {
+    const value = options[name];
+    if (value) {
+      assertSafeArgument(name, value);
+    }
+  }
+
   const { command: authCommand, env } = azureAuthLocation
     ? {
         command: [azureAuthLocation],
@@ -75,8 +92,7 @@ export const adoPat = async (
     `ado`,
     `pat`,
     "--prompt-hint",
-    // Only the shell-based exec path requires quoting the prompt hint.
-    isWsl() ? options.promptHint : `"${options.promptHint}"`,
+    options.promptHint,
     "--organization",
     options.organization,
     "--display-name",

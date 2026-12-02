@@ -1,15 +1,25 @@
 import { spawnSync } from "node:child_process";
 import { arch, platform } from "node:os";
 import { beforeEach, expect, test, vi } from "vitest";
-import { exec } from "../utils/exec.js";
+import { execFile } from "../utils/exec.js";
 import { isWsl } from "../utils/is-wsl.js";
 import { aadToken, type AadTokenOptions } from "./aadToken.js";
-import { clearMemo as clearAuthMemo } from "./azureauth-command.js";
+import {
+  azureAuthCommand,
+  clearMemo as clearAuthMemo,
+} from "./azureauth-command.js";
 import { isAzureAuthInstalled } from "./is-azureauth-installed.js";
 import { isSupportedPlatformAndArchitecture } from "./is-supported-platform-and-architecture.js";
 
 vi.mock("node:child_process", () => ({ spawnSync: vi.fn() }));
-vi.mock("../utils/exec.js", () => ({ exec: vi.fn() }));
+vi.mock("../utils/exec.js", () => ({ execFile: vi.fn() }));
+vi.mock("./azureauth-command.js", () => ({
+  clearMemo: vi.fn(),
+  azureAuthCommand: vi.fn(() => ({
+    command: ["npm", "exec", "--silent", "--yes", "azureauth", "--"],
+    env: { npm_config_registry: "https://registry.npmjs.org" },
+  })),
+}));
 vi.mock("../utils/is-wsl.js", () => ({ isWsl: vi.fn() }));
 vi.mock("./is-azureauth-installed.js", () => ({
   isAzureAuthInstalled: vi.fn(),
@@ -36,7 +46,16 @@ beforeEach(() => {
   vi.mocked(isSupportedPlatformAndArchitecture).mockReturnValue(true);
   vi.mocked(isAzureAuthInstalled).mockResolvedValue(true);
   vi.mocked(isWsl).mockReturnValue(false);
-  vi.mocked(exec).mockResolvedValue({ stdout: "test-token", stderr: "" });
+  vi.mocked(azureAuthCommand).mockImplementation(
+    (): ReturnType<typeof azureAuthCommand> =>
+      isWsl()
+        ? { command: ["azureauth.exe"], env: {} }
+        : {
+            command: ["npm", "exec", "--silent", "--yes", "azureauth", "--"],
+            env: { npm_config_registry: "https://registry.npmjs.org" },
+          },
+  );
+  vi.mocked(execFile).mockResolvedValue({ stdout: "test-token", stderr: "" });
   vi.mocked(spawnSync).mockReturnValue({
     pid: 123,
     output: [],
@@ -50,8 +69,13 @@ beforeEach(() => {
 test("returns raw output and passes required AAD arguments through npm", async () => {
   await expect(aadToken(options)).resolves.toBe("test-token");
 
-  expect(exec).toHaveBeenCalledExactlyOnceWith(
-    "npm exec --silent --yes azureauth -- aad --resource test-resource --client test-client --tenant test-tenant",
+  expect(execFile).toHaveBeenCalledExactlyOnceWith(
+    "npm",
+    [
+      ...["exec", "--silent", "--yes", "azureauth", "--", "aad"],
+      ...["--resource", "test-resource", "--client", "test-client"],
+      ...["--tenant", "test-tenant"],
+    ],
     {
       env: expect.objectContaining({
         npm_config_registry: "https://registry.npmjs.org",
@@ -62,7 +86,7 @@ test("returns raw output and passes required AAD arguments through npm", async (
 });
 
 test("passes optional AAD arguments and parses JSON output", async () => {
-  vi.mocked(exec).mockResolvedValue({
+  vi.mocked(execFile).mockResolvedValue({
     stdout: JSON.stringify(response),
     stderr: "a warning",
   });
@@ -77,8 +101,14 @@ test("passes optional AAD arguments and parses JSON output", async () => {
     }),
   ).resolves.toEqual(response);
 
-  expect(exec).toHaveBeenCalledExactlyOnceWith(
-    "npm exec --silent --yes azureauth -- aad --resource test-resource --client test-client --tenant test-tenant --domain example.com --output json --mode devicecode --timeout 200",
+  expect(execFile).toHaveBeenCalledExactlyOnceWith(
+    "npm",
+    [
+      ...["exec", "--silent", "--yes", "azureauth", "--", "aad"],
+      ...["--resource", "test-resource", "--client", "test-client"],
+      ...["--tenant", "test-tenant", "--domain", "example.com"],
+      ...["--output", "json", "--mode", "devicecode", "--timeout", "200"],
+    ],
     expect.anything(),
   );
 });
@@ -88,8 +118,12 @@ test("uses a custom executable with the current environment", async () => {
     "test-token",
   );
 
-  expect(exec).toHaveBeenCalledExactlyOnceWith(
-    "custom-azureauth aad --resource test-resource --client test-client --tenant test-tenant",
+  expect(execFile).toHaveBeenCalledExactlyOnceWith(
+    "custom-azureauth",
+    [
+      ...["aad", "--resource", "test-resource", "--client", "test-client"],
+      ...["--tenant", "test-tenant"],
+    ],
     { env: process.env },
   );
 });
@@ -104,7 +138,7 @@ test.each([
     aadToken(
       {
         ...options,
-        resource: "resource with spaces",
+        resource: "api://resource-id",
         domain: "example.com",
         output: "json",
         mode: "broker",
@@ -119,7 +153,7 @@ test.each([
     [
       "aad",
       "--resource",
-      "resource with spaces",
+      "api://resource-id",
       "--client",
       "test-client",
       "--tenant",
@@ -135,7 +169,7 @@ test.each([
     ],
     { encoding: "utf-8" },
   );
-  expect(exec).not.toHaveBeenCalled();
+  expect(execFile).not.toHaveBeenCalled();
 });
 
 test.each([0, 1])("rejects WSL failures with exit code %s", async (status) => {
@@ -155,7 +189,7 @@ test.each([0, 1])("rejects WSL failures with exit code %s", async (status) => {
 });
 
 test("reports command execution errors", async () => {
-  vi.mocked(exec).mockRejectedValue(new Error("command failed"));
+  vi.mocked(execFile).mockRejectedValue(new Error("command failed"));
 
   await expect(aadToken(options)).rejects.toThrow(
     "Failed to get AAD token using npx azureauth: command failed",
@@ -163,7 +197,7 @@ test("reports command execution errors", async () => {
 });
 
 test("rejects stderr without a token", async () => {
-  vi.mocked(exec).mockResolvedValue({
+  vi.mocked(execFile).mockResolvedValue({
     stdout: "",
     stderr: "authentication failed",
   });
@@ -174,7 +208,7 @@ test("rejects stderr without a token", async () => {
 });
 
 test("rejects malformed JSON output", async () => {
-  vi.mocked(exec).mockResolvedValue({ stdout: "invalid json", stderr: "" });
+  vi.mocked(execFile).mockResolvedValue({ stdout: "invalid json", stderr: "" });
 
   await expect(aadToken({ ...options, output: "json" })).rejects.toThrow(
     "Failed to parse JSON output: invalid json",
@@ -182,7 +216,7 @@ test("rejects malformed JSON output", async () => {
 });
 
 test("reports a missing azureauth installation after a command failure", async () => {
-  vi.mocked(exec).mockRejectedValue(new Error("command not found"));
+  vi.mocked(execFile).mockRejectedValue(new Error("command not found"));
   vi.mocked(isAzureAuthInstalled).mockResolvedValue(false);
 
   await expect(aadToken(options)).rejects.toThrow(
@@ -196,7 +230,24 @@ test("rejects unsupported platforms before executing azureauth", async () => {
   await expect(aadToken(options)).rejects.toThrow(
     `azureauth is not supported for platform ${platform()} and architecture ${arch()}`,
   );
-  expect(exec).not.toHaveBeenCalled();
+  expect(execFile).not.toHaveBeenCalled();
   expect(spawnSync).not.toHaveBeenCalled();
   expect(isAzureAuthInstalled).not.toHaveBeenCalled();
 });
+
+test.each([
+  ["resource", "res & calc"],
+  ["client", "client|whoami"],
+  ["tenant", "tenant;id"],
+  ["domain", "example.com^&calc"],
+  ["timeout", "$(id)"],
+] as const)(
+  "rejects unsafe %s values before executing azureauth",
+  async (name, value) => {
+    await expect(aadToken({ ...options, [name]: value })).rejects.toThrow(
+      `Invalid value for --${name}`,
+    );
+    expect(execFile).not.toHaveBeenCalled();
+    expect(spawnSync).not.toHaveBeenCalled();
+  },
+);

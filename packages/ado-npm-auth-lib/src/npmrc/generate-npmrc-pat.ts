@@ -14,7 +14,8 @@ export const generateNpmrcPat = async (
   encode = false,
   azureAuthLocation?: string,
 ): Promise<string> => {
-  const name = `${hostname()}-${organization}`;
+  // Restrict the display name to characters that are safe to pass to azureauth.
+  const name = `${hostname()}-${organization}`.replace(/[^\w.-]/g, "-");
   const rawToken = await getRawToken(
     name,
     organization,
