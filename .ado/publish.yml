@@ -235,19 +235,19 @@ extends:
               - task: UseNode@1
                 displayName: Install Node ${{ variables.nodeVersion }}
                 inputs:
-                  version: ${{ variables.nodeVersion }}        
+                  version: ${{ variables.nodeVersion }}
 
-              - task: 'EsrpRelease@14'
-                displayName: 'ESRP Release to npmjs.com'
+              - task: "EsrpRelease@14"
+                displayName: "ESRP Release to npmjs.com"
                 inputs:
-                  connectedservicename: 'ESRP-JSHost3'
+                  connectedservicename: "ESRP-JSHost3"
                   usemanagedidentity: false
-                  keyvaultname: 'OGX-JSHost-KV'
-                  authcertname: 'OGX-JSHost-Auth4'
-                  signcertname: 'OGX-JSHost-Sign3'
-                  clientid: '0a35e01f-eadf-420a-a2bf-def002ba898d'
-                  domaintenantid: 'cdc5aeea-15c5-4db6-b079-fcadd2505dc2'
+                  keyvaultname: "OGX-JSHost-KV"
+                  authcertname: "OGX-JSHost-Auth4"
+                  signcertname: "OGX-JSHost-Sign3"
+                  clientid: "0a35e01f-eadf-420a-a2bf-def002ba898d"
+                  domaintenantid: "cdc5aeea-15c5-4db6-b079-fcadd2505dc2"
                   contenttype: npm
                   folderlocation: '$(Pipeline.Workspace)\published-packages'
-                  owners: 'vmorozov@microsoft.com'
-                  approvers: 'khosany@microsoft.com'
+                  owners: "vmorozov@microsoft.com"
+                  approvers: "khosany@microsoft.com"
