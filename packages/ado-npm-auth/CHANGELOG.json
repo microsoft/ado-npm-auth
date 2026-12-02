@@ -2,6 +2,33 @@
   "name": "ado-npm-auth",
   "entries": [
     {
+      "date": "Wed, 02 Dec 2026 22:45:07 GMT",
+      "version": "0.11.4",
+      "tag": "ado-npm-auth_v0.11.4",
+      "comments": {
+        "patch": [
+          {
+            "author": "dannyvv@microsoft.com",
+            "package": "ado-npm-auth",
+            "commit": "41eb080594fbf9394ce8f195a93b14bb3c1d5e17",
+            "comment": "Address security fixes"
+          },
+          {
+            "author": "beachball",
+            "package": "ado-npm-auth",
+            "comment": "Bump azureauth to v0.15.3",
+            "commit": "not available"
+          },
+          {
+            "author": "beachball",
+            "package": "ado-npm-auth",
+            "comment": "Bump @microsoft/ado-npm-auth-lib to v0.12.2",
+            "commit": "not available"
+          }
+        ]
+      }
+    },
+    {
       "date": "Wed, 02 Dec 2026 22:00:33 GMT",
       "version": "0.11.3",
       "tag": "ado-npm-auth_v0.11.3",
