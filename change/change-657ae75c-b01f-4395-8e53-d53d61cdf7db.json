@@ -1,0 +1,18 @@
+{
+  "changes": [
+    {
+      "type": "minor",
+      "comment": "Support tenant/domain overrides for AzureAuth PAT acquisition and acquire expiring Azure DevOps AAD credentials using an installed helper.",
+      "packageName": "@microsoft/ado-npm-auth-lib",
+      "email": "26187677+Bafff@users.noreply.github.com",
+      "dependentChangeType": "patch"
+    },
+    {
+      "type": "minor",
+      "comment": "Add opt-in AAD authentication for Yarn downloads and forward tenant/domain settings to AzureAuth.",
+      "packageName": "@microsoft/yarn-plugin-ado-auth",
+      "email": "26187677+Bafff@users.noreply.github.com",
+      "dependentChangeType": "patch"
+    }
+  ]
+}

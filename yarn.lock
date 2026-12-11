@@ -798,6 +798,7 @@ __metadata:
     esbuild: "npm:^0.28.1"
     eslint: "npm:^9.39.1"
     typescript: "npm:^5.8.2"
+    vitest: "npm:^4.1.11"
   peerDependencies:
     "@yarnpkg/core": ^4.5.0
   languageName: unknown

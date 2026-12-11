@@ -28,6 +28,7 @@ export type AdoPatOptions = {
   mode?: string;
   /** Preferred domain for cached accounts; skips the picker if only one matches. Defaults to "microsoft.com". */
   domain?: string;
+  tenant?: string;
   /** Authentication timeout in minutes. Defaults to 15. */
   timeout?: string;
 };
@@ -73,7 +74,13 @@ export const adoPat = async (
   assertSafeArgument("prompt-hint", options.promptHint, SAFE_PROMPT_HINT);
   assertSafeArgument("display-name", options.displayName);
   options.scope.forEach((scope) => assertSafeArgument("scope", scope));
-  for (const name of ["output", "mode", "domain", "timeout"] as const) {
+  for (const name of [
+    "output",
+    "mode",
+    "domain",
+    "tenant",
+    "timeout",
+  ] as const) {
     const value = options[name];
     if (value) {
       assertSafeArgument(name, value);
@@ -112,9 +119,19 @@ export const adoPat = async (
     command.push("--domain", options.domain);
   }
 
+  if (options.tenant) {
+    command.push("--tenant", options.tenant);
+  }
+
   if (options.timeout) {
     command.push("--timeout", options.timeout);
   }
 
-  return execAzureAuth<AdoPatResponse>(command, env, "ADO PAT", options.output);
+  return execAzureAuth<AdoPatResponse>(
+    command,
+    env,
+    "ADO PAT",
+    options.output,
+    authCommand.length > 1,
+  );
 };

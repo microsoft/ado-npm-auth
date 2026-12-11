@@ -22,6 +22,8 @@ export const assertSafeArgument = (
   }
 };
 
+export class AzureAuthDeniedError extends Error {}
+
 /**
  * Runs `azureauth`, parses JSON when requested, and diagnoses missing installations.
  */
@@ -30,6 +32,7 @@ export async function execAzureAuth<T>(
   env: NodeJS.ProcessEnv,
   tokenKind: "ADO PAT" | "AAD token",
   output?: "json" | string,
+  probeNpmInstallation = false,
 ): Promise<T | string> {
   try {
     const stdout = await execAzureAuthCommand(command, env, tokenKind);
@@ -38,17 +41,19 @@ export async function execAzureAuth<T>(
       try {
         return JSON.parse(stdout) as T;
       } catch {
-        throw new Error(`Failed to parse JSON output: ${stdout}`);
+        throw new Error("Failed to parse azureauth JSON output");
       }
     }
 
     return stdout;
   } catch (error) {
-    if (!(await isAzureAuthInstalled())) {
-      throw new Error(`azureauth is not installed: ${error}`);
+    // A native binary (including an explicitly selected one) must never
+    // trigger the npm-based installation probe, even on a failed sign-in.
+    if (probeNpmInstallation && !(await isAzureAuthInstalled())) {
+      throw new Error("azureauth is not installed");
     }
 
-    throw new Error(error instanceof Error ? error.message : String(error));
+    throw error;
   }
 }
 
@@ -87,9 +92,18 @@ async function execAzureAuthCommand(
 
     return result.stdout;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : "";
+    if (
+      /cancel|access.denied|consent.required|AADSTS(?:53003|65001)/i.test(
+        message,
+      )
+    ) {
+      throw new AzureAuthDeniedError(
+        `AzureAuth sign-in for ${tokenKind} was canceled or denied`,
+      );
+    }
     throw new Error(
-      `Failed to get ${tokenKind} using ${wsl ? "system" : "npx"} azureauth: ${message}`,
+      `Failed to get ${tokenKind}; check the azureauth executable, account and tenant`,
     );
   }
 }

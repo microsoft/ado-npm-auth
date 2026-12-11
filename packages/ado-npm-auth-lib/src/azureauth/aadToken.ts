@@ -97,5 +97,6 @@ export const aadToken = async (
     env,
     "AAD token",
     options.output,
+    authCommand.length > 1,
   );
 };

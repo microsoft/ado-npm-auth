@@ -1,5 +1,5 @@
-import { type Plugin } from "@yarnpkg/core";
-import { type GetAuthHeaderOptions, getToken } from "./getToken.ts";
+import { type Hooks, type Plugin } from "@yarnpkg/core";
+import { type GetAuthHeaderOptions, getCache } from "./getToken.ts";
 import { getConfiguration } from "./configuration.ts";
 
 /**
@@ -12,19 +12,19 @@ async function getNpmAuthenticationHeader(
   registry: string,
   options: GetAuthHeaderOptions,
 ): Promise<string | undefined> {
-  const customToken = getToken(options, registry);
-  if (customToken !== undefined) {
-    const token =
-      typeof customToken === "string" ? customToken : await customToken;
-    return `Bearer ${token}`;
-  }
-  return currentHeader;
+  return getCache(options.configuration).getHeader(
+    currentHeader,
+    registry,
+    options.ident,
+  );
 }
 
 /**
  * The plugin definition.
  */
-const plugin: Plugin = {
+const plugin: Plugin<
+  Hooks & { getNpmAuthenticationHeader: typeof getNpmAuthenticationHeader }
+> = {
   /**
    * Add the plugin configuration options
    */
@@ -35,6 +35,8 @@ const plugin: Plugin = {
    */
   hooks: {
     getNpmAuthenticationHeader,
+    wrapNetworkRequest: async (executor, info) =>
+      getCache(info.configuration).wrapRequest(executor, info),
   },
 };
 

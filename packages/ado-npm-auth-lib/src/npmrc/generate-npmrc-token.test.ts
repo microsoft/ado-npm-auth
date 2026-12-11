@@ -21,7 +21,7 @@ beforeEach(() => {
     user: "test-user",
     display_name: "Test User",
     token: "test-token",
-    expiration_date: "2026-12-01T00:00:00Z",
+    expiration_date: "1796083200",
   });
 });
 

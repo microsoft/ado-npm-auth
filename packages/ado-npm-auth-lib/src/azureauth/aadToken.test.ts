@@ -37,7 +37,7 @@ const response = {
   user: "test-user",
   display_name: "Test User",
   token: "test-token",
-  expiration_date: "2026-12-01T00:00:00Z",
+  expiration_date: "1796083200",
 };
 
 beforeEach(() => {
@@ -183,17 +183,13 @@ test.each([0, 1])("rejects WSL failures with exit code %s", async (status) => {
     signal: null,
   });
 
-  await expect(aadToken(options)).rejects.toThrow(
-    `Failed to get AAD token using system azureauth: azureauth failed with exit code ${status}: authentication failed`,
-  );
+  await expect(aadToken(options)).rejects.toThrow("Failed to get AAD token");
 });
 
 test("reports command execution errors", async () => {
   vi.mocked(execFile).mockRejectedValue(new Error("command failed"));
 
-  await expect(aadToken(options)).rejects.toThrow(
-    "Failed to get AAD token using npx azureauth: command failed",
-  );
+  await expect(aadToken(options)).rejects.toThrow("Failed to get AAD token");
 });
 
 test("rejects stderr without a token", async () => {
@@ -202,16 +198,14 @@ test("rejects stderr without a token", async () => {
     stderr: "authentication failed",
   });
 
-  await expect(aadToken(options)).rejects.toThrow(
-    "Failed to get AAD token using npx azureauth: authentication failed",
-  );
+  await expect(aadToken(options)).rejects.toThrow("Failed to get AAD token");
 });
 
 test("rejects malformed JSON output", async () => {
   vi.mocked(execFile).mockResolvedValue({ stdout: "invalid json", stderr: "" });
 
   await expect(aadToken({ ...options, output: "json" })).rejects.toThrow(
-    "Failed to parse JSON output: invalid json",
+    "Failed to parse azureauth JSON output",
   );
 });
 
@@ -219,9 +213,16 @@ test("reports a missing azureauth installation after a command failure", async (
   vi.mocked(execFile).mockRejectedValue(new Error("command not found"));
   vi.mocked(isAzureAuthInstalled).mockResolvedValue(false);
 
-  await expect(aadToken(options)).rejects.toThrow(
-    "azureauth is not installed: Error: Failed to get AAD token using npx azureauth: command not found",
+  await expect(aadToken(options)).rejects.toThrow("azureauth is not installed");
+});
+
+test("does not print child output or probe npm when the selected native binary fails", async () => {
+  vi.mocked(execFile).mockRejectedValue(new Error("private diagnostic"));
+  await expect(aadToken(options, "native-tool")).rejects.toThrow(
+    /^Failed to get AAD token; check the azureauth executable, account and tenant$/,
   );
+  expect(isAzureAuthInstalled).not.toHaveBeenCalled();
+  expect(azureAuthCommand).not.toHaveBeenCalled();
 });
 
 test("rejects unsupported platforms before executing azureauth", async () => {
