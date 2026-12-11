@@ -2,6 +2,27 @@
   "name": "@microsoft/yarn-plugin-ado-auth",
   "entries": [
     {
+      "date": "Fri, 11 Dec 2026 20:57:28 GMT",
+      "version": "0.4.0",
+      "tag": "@microsoft/yarn-plugin-ado-auth_v0.4.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "26187677+Bafff@users.noreply.github.com",
+            "package": "@microsoft/yarn-plugin-ado-auth",
+            "commit": "5f7106e5db06813fe7f9738e377c4e3e52fb8ebd",
+            "comment": "Add opt-in AAD authentication for Yarn downloads and forward tenant/domain settings to AzureAuth."
+          },
+          {
+            "author": "beachball",
+            "package": "@microsoft/yarn-plugin-ado-auth",
+            "comment": "Bump @microsoft/ado-npm-auth-lib to v0.13.0",
+            "commit": "not available"
+          }
+        ]
+      }
+    },
+    {
       "date": "Wed, 02 Dec 2026 22:45:07 GMT",
       "version": "0.3.5",
       "tag": "@microsoft/yarn-plugin-ado-auth_v0.3.5",
