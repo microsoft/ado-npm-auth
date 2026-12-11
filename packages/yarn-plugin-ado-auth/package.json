@@ -16,6 +16,7 @@
   "scripts": {
     "build": "tsc",
     "bundle": "node ./bundle-plugin.js",
+    "test": "vitest run src",
     "lint": "eslint ."
   },
   "dependencies": {
@@ -30,7 +31,8 @@
     "@yarnpkg/core": "^4.5.0",
     "esbuild": "^0.28.1",
     "eslint": "^9.39.1",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "vitest": "^4.1.11"
   },
   "peerDependencies": {
     "@yarnpkg/core": "^4.5.0"

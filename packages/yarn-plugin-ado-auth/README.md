@@ -16,6 +16,11 @@ This approach provides a frictionless developer experience - you never need to m
 
 ## Installation
 
+For environments where direct public npm access is blocked, provision the native
+`azureauth` executable and the built plugin **before** the first install. Use
+the local bundle path below; do not bootstrap with `unpkg`, `npm exec` or a
+dev dependency that itself needs registry credentials.
+
 Add the plugin to your Yarn project:
 
 ```bash
@@ -30,7 +35,51 @@ yarn plugin import /path/to/yarn-plugin-ado-auth/dist/yarn-plugin-ado-auth.cjs
 
 ## Configuration
 
-The plugin supports two configuration options in your `.yarnrc.yml` file:
+### On-demand Microsoft Entra (AAD) downloads
+
+`adoNpmAuthMode` defaults to `pat`. Set it to `aad` to request an Azure DevOps
+access token from an **installed** `azureauth` executable. AAD is download-only,
+requires Node 22 LTS (22.12 or newer) or Node 24+, and never falls back to a
+PAT or downloads a helper from npm. Set the default Yarn registry for unscoped
+packages as well as any `npmScopes` that would otherwise use a different
+registry. `npmAlwaysAuth: true` must be set on the effective registry or scope
+configuration for unscoped downloads.
+
+```yaml
+plugins:
+  - path: /path/to/yarn-plugin-ado-auth/dist/yarn-plugin-ado-auth.cjs
+npmRegistryServer: "https://pkgs.dev.azure.com/example/_packaging/packages/npm/registry/"
+npmAlwaysAuth: true
+adoNpmAuthFeedPrefix: "https://pkgs.dev.azure.com/example/_packaging/packages/npm/registry/"
+adoNpmAuthMode: aad
+adoNpmAuthTenantId: "${ADO_TENANT_ID}"
+adoNpmAuthDomain: example.com
+adoNpmAuthUsername: developer@example.com
+adoNpmAuthToolPath: /path/to/azureauth
+```
+
+`adoNpmAuthTenantId` is the owning tenant's GUID (required for generated AAD;
+optional for PAT). `adoNpmAuthDomain` is an optional AzureAuth account-picker
+hint, not a tenant ID. AzureAuth does not accept a username switch:
+`adoNpmAuthUsername` optionally **requires that the selected account match**,
+case-insensitively, before using its AAD credential. `adoNpmAuthClientId`
+optionally overrides AzureAuth's Azure DevOps public client with a
+tenant-approved public app. No client secret is needed.
+
+In AAD mode a previous auth hook or an explicit Yarn `npmAuthToken` /
+`npmAuthIdent` takes precedence. Remove these for on-demand sign-in. Credentials
+are kept in memory per configuration and feed and refreshed before expiry.
+Only the selected HTTPS Azure Artifacts feed receives the generated Bearer
+header; signed Azure storage delivery does not. A home `.yarnrc.yml` sets
+user defaults; a project or environment can override registry settings.
+
+Generated AAD and tenant/domain-aware PAT use native AzureAuth on supported
+Windows x64, macOS x64/arm64 or WSL (`azureauth.exe`). Native Linux keeps the
+existing CredentialProvider PAT behavior and rejects unsupported overrides;
+an explicitly supplied Yarn credential does not require the native AAD flow.
+For `VS30063`, verify the owning tenant, account, client consent, and feed
+permissions. Reading an existing tarball and saving a new upstream version
+can require different feed roles.
 
 ### `adoNpmAuthFeedPrefix`
 
@@ -76,7 +125,7 @@ yarn add -D azureauth
 
 NOTE: To have this tool baked into your yarn workflow this will need to be installed via another method besides yarn install in your repository, as the tool will not be available for the first download in a fresh repo otherwise.
 
-### How It Works
+### How It Works in the Default PAT Mode
 
 When authentication is needed, the plugin executes the `azureauth` CLI with parameters specific to your ADO organization and feed. The tool:
 
@@ -196,7 +245,7 @@ npmRegistryServer: "https://pkgs.dev.azure.com/mycompany/myproject/_packaging/in
 npmAuthToken: "${ADO_NPM_TOKEN-}"
 ```
 
-## Authentication Flow
+## Default PAT Authentication Flow
 
 Here's what happens when you run `yarn install`:
 

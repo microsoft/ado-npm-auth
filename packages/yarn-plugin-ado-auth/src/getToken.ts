@@ -11,10 +11,14 @@ export type GetAuthHeaderOptions = {
  * Get the token for the given registry, using caching to avoid multiple calls, initializing
  * the cache on first use.
  */
-export const getToken = (() => {
-  let tokenCache: TokenCache | undefined = undefined;
-  return (options: GetAuthHeaderOptions, registry: string) => {
-    tokenCache ??= new TokenCache(options.configuration);
-    return tokenCache.getToken(registry, options.ident);
-  };
-})();
+const caches = new WeakMap<Configuration, TokenCache>();
+export function getCache(configuration: Configuration) {
+  let cache = caches.get(configuration);
+  if (!cache) {
+    cache = new TokenCache(configuration);
+    caches.set(configuration, cache);
+  }
+  return cache;
+}
+export const getToken = (options: GetAuthHeaderOptions, registry: string) =>
+  getCache(options.configuration).getToken(registry, options.ident);

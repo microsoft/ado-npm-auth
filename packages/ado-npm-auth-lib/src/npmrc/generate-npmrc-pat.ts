@@ -3,6 +3,9 @@ import type { AdoPatResponse } from "../azureauth/ado.js";
 import { adoPat } from "../azureauth/ado.js";
 import { toBase64 } from "../utils/encoding.js";
 import { credentialProviderPat } from "./nugetCredentialProvider.js";
+import { isWsl } from "../utils/is-wsl.js";
+
+export type GenerateNpmrcPatOptions = { tenant?: string; domain?: string };
 
 /**
  * Generates a valid ADO PAT, scoped for vso.packaging in the given ado organization, 30 minute timeout
@@ -13,6 +16,7 @@ export const generateNpmrcPat = async (
   feed: string,
   encode = false,
   azureAuthLocation?: string,
+  options: GenerateNpmrcPatOptions = {},
 ): Promise<string> => {
   // Restrict the display name to characters that are safe to pass to azureauth.
   const name = `${hostname()}-${organization}`.replace(/[^\w.-]/g, "-");
@@ -21,6 +25,7 @@ export const generateNpmrcPat = async (
     organization,
     feed,
     azureAuthLocation,
+    options,
   );
 
   if (encode) {
@@ -35,6 +40,7 @@ async function getRawToken(
   organization: string,
   feed: string,
   azureAuthLocation?: string,
+  options: GenerateNpmrcPatOptions = {},
 ): Promise<string> {
   /**
    *  Use vso.packaging_write to include "Collaborator" (Feed and Upstream Reader) permissions.
@@ -47,7 +53,8 @@ async function getRawToken(
    */
   const patScope = "vso.packaging_write";
 
-  switch (platform()) {
+  switch (isWsl() ? "wsl" : platform()) {
+    case "wsl":
     case "win32":
     case "darwin": {
       const pat = await adoPat(
@@ -58,12 +65,19 @@ async function getRawToken(
           scope: [patScope],
           timeout: "30",
           output: "json",
+          tenant: options.tenant,
+          domain: options.domain,
         },
         azureAuthLocation,
       );
       return (pat as AdoPatResponse).token;
     }
     case "linux": {
+      if (options.tenant || options.domain) {
+        throw new Error(
+          "Tenant/domain overrides are not supported by CredentialProvider.Microsoft on native Linux; use a configured Yarn credential",
+        );
+      }
       const cpPat = await credentialProviderPat(feed);
       return cpPat.Password;
     }

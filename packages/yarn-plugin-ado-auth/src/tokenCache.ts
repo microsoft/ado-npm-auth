@@ -3,15 +3,23 @@ import {
   type Ident,
   StreamReport,
   formatUtils,
+  type WrapNetworkRequestInfo,
+  type httpUtils,
 } from "@yarnpkg/core";
 import {
   getOrganizationFromFeedUrl,
   generateNpmrcPat,
+  getAdoAadCredential,
+  AzureAuthDeniedError,
+  type AadCredential,
+  isWsl,
 } from "@microsoft/ado-npm-auth-lib";
 import { loadConfiguration } from "./configuration.ts";
 import { getConfigMap, getConfigString, type MapLike } from "./utils.ts";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
+import { randomUUID } from "node:crypto";
+import { fetchWithAad, matchFeed } from "./aadTransport.ts";
 
 /**
  * A simple in-memory cache for tokens per registry. This will attempt to load tokens from the
@@ -20,7 +28,18 @@ import os from "node:os";
 export class TokenCache {
   private configuration: Configuration;
   private prefix: string;
-  private azureAuthPath?: string;
+  private readonly settings: ReturnType<typeof loadConfiguration>;
+  private readonly markers = new Map<string, string>();
+  private readonly aad = new Map<
+    string,
+    {
+      credential?: AadCredential;
+      pending?: Promise<string>;
+      error?: Error;
+      retryAt?: number;
+      attempts: number;
+    }
+  >();
   private cache: Record<string, string | Promise<string>> = {};
 
   constructor(
@@ -28,9 +47,109 @@ export class TokenCache {
     loadConfig: typeof loadConfiguration = loadConfiguration,
   ) {
     this.configuration = configuration;
-    const settings = loadConfig(configuration);
-    this.prefix = settings.adoNpmAuthFeedPrefix ?? "";
-    this.azureAuthPath = settings.adoNpmAuthToolPath || findAzureAuthPath();
+    this.settings = loadConfig(configuration);
+    this.prefix = this.settings.adoNpmAuthFeedPrefix ?? "";
+  }
+
+  getHeader(current: string | undefined, registry: string, ident?: Ident) {
+    if (this.settings.adoNpmAuthMode === "aad") {
+      if (current) return current;
+      const feed = this.getAadFeed(registry, ident);
+      if (!feed || this.hasExplicitAuth(registry, ident)) return current;
+      for (const [marker, existing] of this.markers)
+        if (existing === feed) return marker;
+      const marker = `AdoNpmAuth ${randomUUID()}`;
+      this.markers.set(marker, feed);
+      return marker;
+    }
+    const token = this.getToken(registry, ident);
+    return token === undefined
+      ? current
+      : Promise.resolve(token).then((value) => `Bearer ${value}`);
+  }
+
+  wrapRequest(
+    executor: () => Promise<httpUtils.Response>,
+    info: WrapNetworkRequestInfo,
+  ) {
+    const marker = info.headers?.authorization;
+    const feed = marker && this.markers.get(marker);
+    return feed && marker
+      ? () =>
+          fetchWithAad(executor, info, feed, marker, () =>
+            this.acquireAad(feed),
+          )
+      : executor;
+  }
+
+  private hasExplicitAuth(registry: string, ident?: Ident) {
+    const auth = this.getAuthConfiguration(registry, ident, true);
+    return Boolean(auth.get("npmAuthToken") || auth.get("npmAuthIdent"));
+  }
+
+  private getAadFeed(registry: string, ident?: Ident) {
+    const configured =
+      (ident?.scope &&
+        getConfigString(
+          this.getScopeConfiguration(ident.scope) ?? undefined,
+          "npmRegistryServer",
+        )) ||
+      getConfigString(this.configuration, "npmRegistryServer");
+    const feed = matchFeed(registry, this.prefix);
+    return feed && configured && feed === matchFeed(configured, this.prefix)
+      ? feed
+      : undefined;
+  }
+
+  private async acquireAad(feed: string): Promise<string> {
+    let entry = this.aad.get(feed);
+    if (!entry) {
+      entry = { attempts: 0 };
+      this.aad.set(feed, entry);
+    }
+    if (entry.credential && entry.credential.expiresAt > Date.now() + 300_000)
+      return entry.credential.token;
+    if (entry.pending) return entry.pending;
+    if (entry.error && Date.now() < (entry.retryAt ?? Infinity))
+      throw entry.error;
+    const state = entry;
+    if (os.platform() === "linux" && !isWsl())
+      throw new Error(
+        "Generated AAD credentials are not supported on native Linux; use a configured Yarn credential",
+      );
+    const tool = this.settings.adoNpmAuthToolPath || findAzureAuthPath();
+    if (!tool)
+      throw new Error(
+        "Install azureauth and configure adoNpmAuthToolPath; AAD mode never downloads it from npm",
+      );
+    state.pending = getAdoAadCredential(
+      {
+        tenant: this.settings.adoNpmAuthTenantId ?? "",
+        client: this.settings.adoNpmAuthClientId,
+        domain: this.settings.adoNpmAuthDomain,
+        username: this.settings.adoNpmAuthUsername,
+      },
+      tool,
+    )
+      .then((credential) => {
+        state.credential = credential;
+        state.attempts = 0;
+        state.error = undefined;
+        process.stderr.write(`Authenticated to ${feed} (via AAD)\n`);
+        return credential.token;
+      })
+      .catch((error: Error) => {
+        state.error = error;
+        state.retryAt =
+          error instanceof AzureAuthDeniedError || ++state.attempts >= 2
+            ? Infinity
+            : Date.now() + 5000;
+        throw error;
+      })
+      .finally(() => {
+        state.pending = undefined;
+      });
+    return state.pending;
   }
 
   /**
@@ -42,6 +161,16 @@ export class TokenCache {
     registry: string,
     ident?: Ident,
   ): string | Promise<string> | undefined {
+    if (this.settings.adoNpmAuthMode === "aad") {
+      const feed = this.getAadFeed(registry, ident);
+      if (!feed) return undefined;
+      if (this.hasExplicitAuth(registry, ident))
+        return getConfigString(
+          this.getAuthConfiguration(registry, ident, true),
+          "npmAuthToken",
+        );
+      return this.acquireAad(feed);
+    }
     if (!this.prefix || registry.startsWith(this.prefix)) {
       return (this.cache[registry] ??= this.fetchToken(registry, ident));
     }
@@ -92,7 +221,11 @@ export class TokenCache {
           organization,
           registry,
           false,
-          this.azureAuthPath,
+          this.settings.adoNpmAuthToolPath || findAzureAuthPath(),
+          {
+            tenant: this.settings.adoNpmAuthTenantId,
+            domain: this.settings.adoNpmAuthDomain,
+          },
         );
         token = pat;
         this.cache[registry] = pat;
@@ -114,10 +247,17 @@ export class TokenCache {
    * taken from Yarn's npm plugin to match their logic. Importing that package directly results in
    * a massive bundle, so extracted just this logic.
    */
-  private getAuthConfiguration(registry: string, ident?: Ident): MapLike {
+  private getAuthConfiguration(
+    registry: string,
+    ident?: Ident,
+    includeIdent = false,
+  ): MapLike {
     const scopeConfiguration = ident && this.getScopeConfiguration(ident.scope);
 
-    if (scopeConfiguration?.get(`npmAuthToken`)) {
+    if (
+      scopeConfiguration?.get(`npmAuthToken`) ||
+      (includeIdent && scopeConfiguration?.get("npmAuthIdent"))
+    ) {
       return scopeConfiguration;
     }
 
@@ -172,7 +312,7 @@ export class TokenCache {
 
 function findAzureAuthPath(): string | undefined {
   const isWin = os.platform() === "win32";
-  const execName = isWin ? "azureauth.exe" : "azureauth";
+  const execName = isWin || isWsl() ? "azureauth.exe" : "azureauth";
   const cmd = isWin ? "where" : "which";
 
   try {

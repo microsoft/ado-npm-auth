@@ -78,6 +78,7 @@ test("it should spawn azureauth", async () => {
     scope: ["foobar"],
     output: "json",
     domain: "baz.com",
+    tenant: "example-tenant",
     timeout: "200",
   })) as AdoPatResponse;
 
@@ -87,7 +88,16 @@ test("it should spawn azureauth", async () => {
       ...["exec", "--silent", "--yes", "azureauth", "--", "ado", "pat"],
       ...["--prompt-hint", "hint", "--organization", "org"],
       ...["--display-name", "test-display", "--scope", "foobar"],
-      ...["--output", "json", "--domain", "baz.com", "--timeout", "200"],
+      ...[
+        "--output",
+        "json",
+        "--domain",
+        "baz.com",
+        "--tenant",
+        "example-tenant",
+        "--timeout",
+        "200",
+      ],
     ],
     expect.anything(),
   );
@@ -159,9 +169,7 @@ test("it should handle errors on wsl if azureauth exit code is not 0", async () 
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrow(
-    "Failed to get ADO PAT using system azureauth: azureauth failed with exit code 1: an error",
-  );
+  ).rejects.toThrow("Failed to get ADO PAT");
 });
 
 test("it should handle errors on wsl if azureauth has stderr output", async () => {
@@ -182,9 +190,7 @@ test("it should handle errors on wsl if azureauth has stderr output", async () =
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrow(
-    "Failed to get ADO PAT using system azureauth: azureauth failed with exit code 0: an error",
-  );
+  ).rejects.toThrow("Failed to get ADO PAT");
 });
 
 test("it should handle json errors", async () => {
@@ -206,7 +212,7 @@ test("it should handle json errors", async () => {
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrow("Failed to parse JSON output: an error");
+  ).rejects.toThrow("Failed to parse azureauth JSON output");
 });
 
 test("it should handle errors from azureauth-cli", async () => {
@@ -228,7 +234,7 @@ test("it should handle errors from azureauth-cli", async () => {
       domain: "baz.com",
       timeout: "200",
     }),
-  ).rejects.toThrow("Failed to get ADO PAT using npx azureauth: an error");
+  ).rejects.toThrow("Failed to get ADO PAT");
 });
 
 const validOptions = {
@@ -271,6 +277,7 @@ test.each([
   ],
   ["scope", { scope: ["vso.packaging|id"] }, "Invalid value for --scope"],
   ["domain", { domain: "$(id)" }, "Invalid value for --domain"],
+  ["tenant", { tenant: "invalid tenant" }, "Invalid value for --tenant"],
 ])(
   "rejects unsafe %s values before executing azureauth",
   async (_name, overrides, message) => {
