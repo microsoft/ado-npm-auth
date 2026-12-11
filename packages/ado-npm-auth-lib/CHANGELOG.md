@@ -1,8 +1,16 @@
 # Change Log - @microsoft/ado-npm-auth-lib
 
-<!-- This log was last generated on Wed, 02 Dec 2026 22:45:07 GMT and should not be manually modified. -->
+<!-- This log was last generated on Fri, 11 Dec 2026 20:57:28 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.13.0
+
+Fri, 11 Dec 2026 20:57:28 GMT
+
+### Minor changes
+
+- Support tenant/domain overrides for AzureAuth PAT acquisition and acquire expiring Azure DevOps AAD credentials using an installed helper. (26187677+Bafff@users.noreply.github.com)
 
 ## 0.12.2
 

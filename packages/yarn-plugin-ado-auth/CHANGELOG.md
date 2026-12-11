@@ -1,8 +1,17 @@
 # Change Log - @microsoft/yarn-plugin-ado-auth
 
-<!-- This log was last generated on Wed, 02 Dec 2026 22:45:07 GMT and should not be manually modified. -->
+<!-- This log was last generated on Fri, 11 Dec 2026 20:57:28 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.4.0
+
+Fri, 11 Dec 2026 20:57:28 GMT
+
+### Minor changes
+
+- Add opt-in AAD authentication for Yarn downloads and forward tenant/domain settings to AzureAuth. (26187677+Bafff@users.noreply.github.com)
+- Bump @microsoft/ado-npm-auth-lib to v0.13.0
 
 ## 0.3.5
 
