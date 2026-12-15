@@ -28,7 +28,7 @@
     "@rnx-kit/eslint-plugin": "^0.9.9",
     "@types/node": "^20.17.28",
     "esbuild": "^0.28.1",
-    "eslint": "^9.39.1",
+    "eslint": "^9.39.5",
     "typescript": "^5.8.2",
     "yargs": "^17.7.2"
   }
