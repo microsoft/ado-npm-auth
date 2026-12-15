@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { homedir } from "node:os";
 // Index into workspace-tools to save 100Kb in the final bundle
-import { getWorkspaceManagerRoot } from "workspace-tools/lib/workspaces/getWorkspaceRoot.js";
+import { getWorkspaceManagerRoot } from "workspace-tools/lib/workspaces/getWorkspaceManagerRoot.js";
 import { getOrganizationFromFeedUrl } from "./utils/get-organization-from-feed-url.js";
 import { makeADORequest } from "./ado/make-ado-request.js";
 

@@ -30,7 +30,7 @@
     "@yarnpkg/cli": "^4.17.0",
     "@yarnpkg/core": "^4.5.0",
     "esbuild": "^0.28.1",
-    "eslint": "^9.39.1",
+    "eslint": "^9.39.5",
     "typescript": "^5.8.2",
     "vitest": "^4.1.11"
   },
