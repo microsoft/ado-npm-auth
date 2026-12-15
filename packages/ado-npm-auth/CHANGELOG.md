@@ -1,8 +1,16 @@
 # Change Log - ado-npm-auth
 
-<!-- This log was last generated on Wed, 02 Dec 2026 22:45:07 GMT and should not be manually modified. -->
+<!-- This log was last generated on Tue, 15 Dec 2026 23:03:33 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.11.5
+
+Tue, 15 Dec 2026 23:03:33 GMT
+
+### Patches
+
+- Bump @microsoft/ado-npm-auth-lib to v0.13.0
 
 ## 0.11.4
 
