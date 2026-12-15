@@ -32,5 +32,5 @@
   "engines": {
     "node": ">=18"
   },
-  "packageManager": "yarn@4.17.0"
+  "packageManager": "yarn@4.19.0"
 }
